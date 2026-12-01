@@ -1,3 +1,97 @@
-# Taiga AWS IaC Demo
+# Taiga 3-Tier AWS Deployment (Terraform IaC)
 
-Automated 3-tier Taiga deployment on AWS using Terraform, Docker Compose, Nginx, and RDS PostgreSQL
+An automated, single-command Infrastructure as Code (IaC) deployment of **Taiga** (open-source agile project management platform) on AWS. Built with **Terraform**, **Docker Compose v2**, **Host Nginx**, and **Amazon RDS PostgreSQL 16**, this project demonstrates production-minded 3-tier cloud architecture, network isolation, automated TLS, and cost-conscious infrastructure design.
+
+---
+
+## Key Highlights
+
+* **Single-Command Provisioning & Teardown:** `terraform apply` provisions all **21 AWS resources** end-to-end (VPC, subnets, route tables, Security Groups, EC2, Elastic IP, RDS, and Resource Group) with zero manual Console configuration (*no ClickOps*).
+* **True 3-Tier Network Isolation:** The PostgreSQL 16 database runs in private subnets across two Availability Zones (RDS DB Subnet Group) with no public IP. Inbound port `5432` is strictly restricted via **Security Group chaining** from the web/app tier only, with **SSL/TLS enforced** (`PGSSLMODE=require`).
+* **Automated Zero-Cost HTTPS (`nip.io` + Let's Encrypt):** Standard Let's Encrypt / Certbot validation requires a valid domain name rather than a bare IP address. Mapping the EC2 Elastic IP to `<eip>.nip.io` (a free wildcard DNS service) provides an instant, zero-config FQDN without purchasing a custom domain or managing Route 53 zones, enabling fully automated TLS certificate provisioning during `cloud-init`.
+* **Secure Secret Handling:** Database and initial Taiga `admin` credentials are generated dynamically using Terraform's `random_password` resource and exposed exclusively through `sensitive = true` outputs.
+* **Cost-Aware Design:** Omitting an unnecessary NAT Gateway and using a 100% open-source software stack keeps the estimated 24/7 baseline cost at **$55.96/month** (modeled for a 25-user team in `us-east-1`).
+
+---
+
+## Adapting the Upstream Stack (`taiga-docker` → `taiga-aws-iac-app`)
+
+The official [`taigaio/taiga-docker`](https://github.com/taigaio/taiga-docker) repository is designed for manual, single-host deployments where the database and reverse proxy run inside the same Docker Compose stack. To turn it into a decoupled, unattended 3-tier AWS deployment, I refactored the application stack into a dedicated companion repository ([`nlholm/taiga-aws-iac-app`](https://github.com/nlholm/taiga-aws-iac-app)):
+
+| Area | Upstream (`taiga-docker`) | Custom Adaptation (`taiga-aws-iac-app` + IaC) |
+| :--- | :--- | :--- |
+| **Database Tier** | Local `taiga-db` container on the same host | Removed `taiga-db`; connected `taiga-back` and workers to private **Amazon RDS PostgreSQL 16** |
+| **Database Security** | Unencrypted local Docker network | Customized `config.py` to enforce `PGSSLMODE=require` and fixed bind-mount permissions |
+| **Reverse Proxy & TLS** | Containerized `taiga-gateway` (HTTP) | Replaced with **Host Nginx** + Certbot TLS, routing `/`, `/api`, `/admin`, and WebSockets (`/events`) to loopback container ports (`127.0.0.1`) |
+| **Automation** | Manual `.env` setup & interactive scripts | Modernized for **Docker Compose v2**; unattended `bootstrap.sh` via Terraform `templatefile()` with safe variable escaping and automated Django `admin` user creation |
+
+---
+
+## Tech Stack
+
+* **IaC & Cloud:** Terraform, AWS (VPC, EC2, EBS, Elastic IP, RDS PostgreSQL 16, Security Groups, Resource Groups)
+* **Compute & Runtime:** Ubuntu 24.04 LTS (`t3.medium`), Docker Engine, Docker Compose v2, Cloud-Init (`user_data`)
+* **Web & Security:** Host Nginx Reverse Proxy, Let's Encrypt / Certbot, `nip.io`, SSL/TLS (`PGSSLMODE=require`)
+* **Application:** Taiga (`taiga-front`, `taiga-back` / Django REST API, `taiga-events`, RabbitMQ)
+
+---
+
+## Quick Start
+
+### Prerequisites
+* Terraform (`>= 1.5`) and AWS CLI configured with valid credentials
+* An SSH public key at `~/.ssh/vm-keypair.pub` (configurable in `variables.tf`)
+
+### Deploy
+```bash
+git clone https://github.com/nlholm/taiga-aws-iac-demo.git
+cd taiga-aws-iac-demo
+terraform init
+terraform plan
+terraform apply -auto-approve
+```
+
+Wait ~3–4 minutes after `apply` completes for `cloud-init` to pull Docker images, run Django migrations, and issue the Let's Encrypt certificate. Then retrieve the generated `admin` password:
+
+```bash
+terraform output -raw taiga_admin_password
+```
+
+### Teardown
+```bash
+terraform destroy -auto-approve
+```
+
+---
+
+## Verification
+
+### Automated Terraform Deployment & Outputs
+`terraform apply` provisions the full stack and exports the HTTPS/HTTP endpoints, private RDS endpoint, SSH command, and masked admin credentials:
+
+![Terraform Apply Output](img/terraform-apply.png)
+
+### Live Application Over HTTPS
+End-to-end verification across Host Nginx (TLS), Django REST API, WebSockets, and private Amazon RDS PostgreSQL:
+
+![Taiga Kanban Board over HTTPS](img/taiga-kanban.png)
+
+---
+
+## Lessons Learned
+
+* **Upstream container stacks assume single-host setups:** Adapting `taiga-docker` to a true 3-tier AWS architecture meant stripping out the bundled database and gateway containers, enforcing `PGSSLMODE=require` against Amazon RDS PostgreSQL 16, and moving reverse proxying and TLS termination to Host Nginx.
+* **Unattended bootstrapping requires defensive scripting:** Combining Terraform `templatefile()` with Bash (`bootstrap.sh`) requires strict variable escaping (`$${...}`), explicit Docker Compose v2 syntax, and clean file permissions on bind-mounted config files so `cloud-init` succeeds reliably on first boot.
+* **Security and cost efficiency can coexist:** Isolating RDS in private subnets with Security Group chaining (`5432` from the web/app SG only) while omitting a NAT Gateway kept the architecture secure without adding ~$32–$35/month in idle networking overhead.
+* **Working within cloud guardrails:** Deploying inside AWS Academy Learner Lab restrictions (such as using `LabInstanceProfile` and disabling enhanced RDS monitoring) reinforced the importance of understanding IAM boundaries and Terraform provider defaults rather than relying on copy-paste templates.
+
+## Related Repository
+* Application & container configuration: [`nlholm/taiga-aws-iac-app`](https://github.com/nlholm/taiga-aws-iac-app)
+
+---
+
+## Architecture Diagram
+
+![3-Tier Taiga AWS Architecture](img/architecture.png)
+
+Above: Architecture diagram for the AWS Terraform deployment of Taiga.
