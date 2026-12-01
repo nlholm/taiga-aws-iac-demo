@@ -1,6 +1,12 @@
 # Taiga 3-Tier AWS Deployment (Terraform IaC)
 
-An automated, single-command Infrastructure as Code (IaC) deployment of **Taiga** (open-source agile project management platform) on AWS. Built with **Terraform**, **Docker Compose v2**, **Host Nginx**, and **Amazon RDS PostgreSQL 16**, this project demonstrates production-minded 3-tier cloud architecture, network isolation, automated TLS, and cost-conscious infrastructure design.
+This project showcases an automated, single-command Infrastructure as Code (IaC) deployment of **Taiga** (an open-source agile project management platform) on AWS. Built with **Terraform**, **Docker Compose v2**, **Host Nginx**, and **Amazon RDS PostgreSQL 16**, it demonstrates production-minded 3-tier cloud architecture, network isolation, automated TLS, and cost-conscious infrastructure design.
+
+Originally created as the capstone project for an **AWS Academy Cloud Architecting** course, this repository retains minor course-related resource tags and Learner Lab configurations (such as `LabInstanceProfile`) visible in the Terraform templates and verification screenshots.
+
+![Taiga self-hosted project management software](img/taiga-self-hosted.png)
+
+Taiga is an open-source agile project management platform that is suitable for self-hosting.
 
 ---
 
