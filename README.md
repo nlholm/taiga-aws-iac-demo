@@ -6,7 +6,7 @@ Originally created as the capstone project for an **AWS Academy Cloud Architecti
 
 ![Taiga self-hosted project management software](img/taiga-self-hosted.png)
 
-Taiga is an open-source agile project management platform that is suitable for self-hosting.
+Taiga is an open-source agile project management platform that is suitable for self-hosting. Please see https://taiga.io/ for details.
 
 ---
 
@@ -45,8 +45,8 @@ The official [`taigaio/taiga-docker`](https://github.com/taigaio/taiga-docker) r
 ## Quick Start
 
 ### Prerequisites
-* Terraform (`>= 1.5`) and AWS CLI configured with valid credentials
-* An SSH public key at `~/.ssh/vm-keypair.pub` (configurable in `variables.tf`)
+* Git, Terraform (`>= 1.5`), and AWS CLI configured with valid credentials
+* An SSH public key at `~/.ssh/vm-keypair.pub` on Linux/macOS/WSL2 (or `%USERPROFILE%\.ssh\vm-keypair.pub` on native Windows; path configurable in `variables.tf`)
 
 ### Deploy
 ```bash
