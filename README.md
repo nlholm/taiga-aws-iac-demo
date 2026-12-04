@@ -94,6 +94,14 @@ End-to-end verification across Host Nginx (TLS), Django REST API, WebSockets, an
 ## Related Repository
 * Application & container configuration: [`nlholm/taiga-aws-iac-app`](https://github.com/nlholm/taiga-aws-iac-app)
 
+## Production Hardening
+
+Because this repository serves as a lightweight showcase derived from a course lab environment (`dev` in AWS Academy Learner Lab), it prioritizes rapid single-command provisioning and low baseline cost over full production redundancy[cite: 7, 8]. In a production environment, I would harden the setup across key areas:
+
+* **Secrets & State Management:** Move secrets from Terraform state and `random_password` outputs to **AWS Secrets Manager** (with rotation policies and least-privilege IAM roles)[cite: 7, 8], and store Terraform state in an encrypted, versioned remote backend (such as S3 with state locking) applied via CI/CD.
+* **High Availability & Backups:** Enable **Multi-AZ** on Amazon RDS PostgreSQL, configure automated snapshots and retention/backup policies, add deletion protection (`deletion_protection = true` / `prevent_destroy`), and consider multi-instance compute if uptime SLAs require it[cite: 7].
+* **Network & Access Hardening:** Restrict SSH (`22`) to trusted source IPs or use AWS Systems Manager Session Manager instead of direct SSH, adopt a custom domain with certificate expiry monitoring, and separate application tiers further as traffic and team scale grow[cite: 7, 8].
+
 ---
 
 ## Architecture Diagram
